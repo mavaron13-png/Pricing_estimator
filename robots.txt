@@ -1,0 +1,37 @@
+User-agent: *
+
+Disallow: /metrocuadrado-header/
+Disallow: /metrocuadrado-header-bootstrap/
+Disallow: /web/
+Disallow: /noticias/taxonomy/
+Disallow: /decoracion/
+Disallow: /normas_finca_m2/
+Disallow: /preciosm2/
+Disallow: /seguros/
+Disallow: /valorizacion/
+Disallow: /revistam2/
+Disallow: /leasing/
+Disallow: /casasfamosos/
+Disallow: /habitar/
+Disallow: /multiusuario/
+Disallow: /servlet/
+Disallow: /finanzas/
+Disallow: /constructores/
+Disallow: /licenciamiento/
+Disallow: /detail/
+Disallow: /noticias-staging/
+Disallow: /favorites/
+Disallow: /micrositesPlus/
+Disallow: /microsites/
+Disallow: /modulonegocios/
+
+Allow: /estatico/favicon.ico
+
+Disallow: /microsites-detail/
+Disallow: /micrositios/
+Disallow: /noticias/archivo/
+Disallow: /metrocuadrado-results/
+Disallow: /metrocuadrado-home/
+Disallow: /_Incapsula_Resource?
+Disallow: /noticias-react/_next/static/
+Disallow: /noticias-react/api/*

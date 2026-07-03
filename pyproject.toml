@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "metrocuadrado-pipeline"
+version = "0.1.0"
+description = "Compliant Metrocuadrado bodega listings scraper, MongoDB pipeline, and leakage-safe precio_m2 KNN regression model."
+requires-python = ">=3.10"
+dependencies = [
+    "requests>=2.31",
+    "beautifulsoup4>=4.12",
+    "pymongo>=4.6",
+    "python-dotenv>=1.0",
+    "scikit-learn>=1.3",
+    "scikit-optimize>=0.10",
+    "pandas>=2.0",
+    "numpy>=1.24",
+    "joblib>=1.3",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.4", "mongomock>=4.1"]
+
+[project.scripts]
+metrocuadrado-pipeline = "metrocuadrado_pipeline.cli:main"
+
+[tool.setuptools]
+py-modules = ["metrocuadrado_scraper"]
+
+[tool.setuptools.packages.find]
+include = ["metrocuadrado_pipeline*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
