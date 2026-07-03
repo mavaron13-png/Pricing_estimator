@@ -1,4 +1,4 @@
-"""CLI entry point: scrape, enrich, train, diagnostic-train, predict."""
+"""CLI entry point: scrape, enrich, train, diagnostic-train, predict, import-json."""
 from __future__ import annotations
 
 import argparse
@@ -10,6 +10,7 @@ from typing import Any, Optional
 import pandas as pd
 
 from . import features as features_mod
+from . import import_json as import_json_mod
 from . import persistence
 from .config import ConfigError, load_mongo_config, load_scraper_config, load_training_config
 from .features import apply_quantile_filter
@@ -49,6 +50,13 @@ def _cmd_scrape(args: argparse.Namespace) -> int:
             client.close()
 
     print(json.dumps(result.as_document(), default=str, indent=2))
+    return 0
+
+
+def _cmd_import_json(args: argparse.Namespace) -> int:
+    mongo_config = load_mongo_config()
+    summary = import_json_mod.import_listings(args.file, mongo_config)
+    print(json.dumps(summary.as_dict(), indent=2))
     return 0
 
 
@@ -153,6 +161,12 @@ def build_parser() -> argparse.ArgumentParser:
     scrape.add_argument("--dry-run", action="store_true", help="Fetch/parse but write nothing to MongoDB.")
     scrape.add_argument("--no-fetch", action="store_true", help="Validate config/robots policy only; fetch nothing.")
     scrape.set_defaults(func=_cmd_scrape)
+
+    import_json = subparsers.add_parser(
+        "import-json", help="Import a JSON array of listing records into MongoDB (no mongoimport needed)."
+    )
+    import_json.add_argument("--file", required=True, help="Path to a JSON file containing an array of listing records.")
+    import_json.set_defaults(func=_cmd_import_json)
 
     enrich = subparsers.add_parser("enrich", help="Recompute precio_m2 for stored listings.")
     enrich.set_defaults(func=_cmd_enrich)

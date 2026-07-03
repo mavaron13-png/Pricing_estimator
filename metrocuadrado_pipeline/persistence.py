@@ -2,6 +2,7 @@
 run-metadata collection (MONGO_RUNS_COLLECTION)."""
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, Iterable
 
@@ -9,6 +10,21 @@ from pymongo import ASCENDING, MongoClient
 from pymongo.collection import Collection
 
 from .config import MongoConfig
+
+
+@dataclass(frozen=True)
+class UpsertStats:
+    """Raw MongoDB update-result counters, aggregated across every listing in one
+    upsert batch: matched (filter matched an existing doc), modified (matched AND the
+    write changed it), upserted (a new doc was inserted)."""
+
+    matched: int
+    modified: int
+    upserted: int
+
+    @property
+    def written(self) -> int:
+        return self.upserted + self.modified
 
 
 def get_client(mongo_config: MongoConfig) -> MongoClient:
@@ -31,19 +47,20 @@ def ensure_indexes(collection: Collection) -> None:
     collection.create_index([("scraped_at", ASCENDING)], name="idx_scraped_at")
 
 
-def upsert_listings(collection: Collection, listings: Iterable[dict[str, Any]]) -> int:
+def upsert_listings_with_stats(collection: Collection, listings: Iterable[dict[str, Any]]) -> UpsertStats:
     """Upsert listings keyed by midinmueble. created_at is set only on insert
     ($setOnInsert) and preserved across updates; updated_at is refreshed every write.
-    Records without a midinmueble are skipped.
+    Records without a midinmueble are skipped. Returns raw matched/modified/upserted
+    counters from MongoDB's update results.
 
     Uses one update_one(..., upsert=True) call per listing rather than bulk_write:
-    scrape runs are page-sized (tens to low hundreds of documents), so bulk_write's
-    throughput advantage isn't worth it here, and per-document upserts sidestep
-    driver/mock incompatibilities in bulk_write's newer options across pymongo
-    versions.
+    scrape/import runs are page-sized (tens to low hundreds of documents), so
+    bulk_write's throughput advantage isn't worth it here, and per-document upserts
+    sidestep driver/mock incompatibilities in bulk_write's newer options across
+    pymongo versions.
     """
     now = datetime.now(timezone.utc)
-    written = 0
+    matched = modified = upserted = 0
 
     for listing in listings:
         midinmueble = listing.get("midinmueble")
@@ -59,10 +76,19 @@ def upsert_listings(collection: Collection, listings: Iterable[dict[str, Any]]) 
             {"$set": payload, "$setOnInsert": {"created_at": now}},
             upsert=True,
         )
-        if result.upserted_id is not None or result.modified_count:
-            written += 1
+        matched += result.matched_count
+        modified += result.modified_count
+        if result.upserted_id is not None:
+            upserted += 1
 
-    return written
+    return UpsertStats(matched=matched, modified=modified, upserted=upserted)
+
+
+def upsert_listings(collection: Collection, listings: Iterable[dict[str, Any]]) -> int:
+    """Convenience wrapper over upsert_listings_with_stats for callers (the scraper)
+    that only need a single written-count, not the full matched/modified/upserted
+    breakdown."""
+    return upsert_listings_with_stats(collection, listings).written
 
 
 def insert_run_metadata(runs_collection: Collection, run_document: dict[str, Any]) -> None:

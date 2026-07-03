@@ -188,6 +188,14 @@ The system SHALL expose command-line workflows for scraping, feature generation,
 - **WHEN** the user provides `mareac` to the predict command
 - **THEN** the system SHALL return both `predicted_precio_m2` and `estimated_mvalorventa = predicted_precio_m2 * mareac`.
 
+#### Scenario: import-json command
+- **WHEN** the user runs `import-json --file <path>` with a path to a JSON file containing an array of listing records
+- **THEN** the system SHALL validate that each record has `title`, `midinmueble`, `mvalorventa`, `marea`, `mareac`, and `categoria`, skipping and logging any record that fails validation
+- **AND** it SHALL compute `precio_m2` for records that don't already provide a valid one, using the same rules as the `precio_m2` target engineering requirement
+- **AND** it SHALL upsert valid records into MongoDB using `midinmueble` as the dedup key and create the same indexes as the persistence layer
+- **AND** it SHALL print a JSON summary containing `matched`, `modified`, `upserted`, `total_input`, `db`, and `collection`
+- **AND** it SHALL perform the import entirely through the MongoDB driver, without requiring the `mongoimport` binary.
+
 ---
 
 ### Requirement: Project safety and observability
@@ -220,3 +228,7 @@ The system SHALL include structured logging, typed configuration, validation, an
 #### Scenario: configuration failure
 - **WHEN** the application starts without required MongoDB configuration
 - **THEN** it SHALL fail with a clear error message.
+
+#### Scenario: import-json test
+- **WHEN** import-json tests run against a valid JSON array, a duplicate `midinmueble`, a record with a missing `midinmueble`, and a record missing `precio_m2`
+- **THEN** they SHALL verify valid records are upserted, duplicates update rather than duplicate, records with a missing/empty `midinmueble` are skipped, and `precio_m2` is computed when absent from the input.

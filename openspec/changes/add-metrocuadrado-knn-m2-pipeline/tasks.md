@@ -76,6 +76,7 @@
 - [x] 8.9 Prediction input schema test: `predict` rejects or ignores `mvalorventa` and logs that production prediction does not use sale price.
 - [x] 8.10 Prefer `pyproject.toml` with a console script entry point for the CLI.
 - [x] 8.11 Add dev dependencies for tests, including `pytest` and `mongomock`.
+- [x] 8.12 `import-json --file <path>`: read a JSON array of listing records, validate required fields (`title`, `midinmueble`, `mvalorventa`, `marea`, `mareac`, `categoria`), compute `precio_m2` when missing, upsert by `midinmueble`, create the same indexes as the persistence layer, and print a JSON summary (`matched`, `modified`, `upserted`, `total_input`, `db`, `collection`) -- entirely via the MongoDB driver, never shelling out to `mongoimport`.
 
 ## 9. Tests
 
@@ -88,6 +89,7 @@
 - [x] 9.7 Synthetic-data training test: trains the full pipeline end-to-end on a small synthetic dataset and asserts numeric predictions are produced.
 - [x] 9.8 Prediction schema test: `predict` succeeds without `mvalorventa`.
 - [x] 9.9 Prediction schema test: `predict` rejects or ignores `mvalorventa` and logs that production prediction does not use sale price.
+- [x] 9.10 `import-json` tests: valid import, duplicate `midinmueble` upsert, missing-`midinmueble` skip, and `precio_m2` computation when absent from the input.
 
 ## 10. Docs & Config
 
